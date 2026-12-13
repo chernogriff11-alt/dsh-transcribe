@@ -79,10 +79,11 @@ ${extract('phraseHeard')}
 // 2. Маршруты: поднимаем настоящий плагин с поддельным контекстом DSH.
 const mod = await import(pathToFileURL(sourcePath).href)
 let handler = null
+let registered = null
 const ctx = {
-  connection: { requestRejection: (req) => (req.headers['x-reject'] ? 403 : undefined) },
   webServer: {
     register(route) {
+      registered = route
       handler = route.handler
       return () => {}
     },
@@ -133,8 +134,10 @@ async function call(url, body, headers) {
 
 // 3. Проверки ответов.
 {
-  const r = await call('/dsh-transcribe/status', null, { 'x-reject': '1' })
-  check('чужой запрос -> 403', r.code === 403 && r.json && r.json.ok === false, String(r.code))
+  // Доверие и аутентификацию запроса обеспечивает харнесс через
+  // `webserver/authorize`; плагин лишь объявляет `auth: 'required'`.
+  check('маршрут объявляет auth: required', registered && registered.auth === 'required',
+    String(registered && registered.auth))
 }
 {
   const r = await call('/dsh-transcribe/status', null, { origin: 'http://evil.example' })
@@ -170,21 +173,22 @@ async function call(url, body, headers) {
   check('sr=48000 -> 400 без запуска движка', r.code === 400, String(r.code))
 }
 {
-  // Без сервиса доверия маршрут обязан отказать, а не обслужить кого угодно.
-  let strictHandler = null
+  // Плагин больше не читает ctx.connection (метод requestRejection удалён из
+  // API): маршрут обязан подниматься и обслуживать запрос без этого сервиса.
+  let plainHandler = null
   mod.apply({
     inject(_names, cb) {
       cb({
-        webServer: { register(route) { strictHandler = route.handler; return () => {} } },
+        webServer: { register(route) { plainHandler = route.handler; return () => {} } },
         effect(fn) { fn() },
         get() { return undefined },
       })
     },
   }, { language: '' })
   const res = makeRes()
-  await strictHandler(makeReq('/dsh-transcribe/status'), res)
+  await plainHandler(makeReq('/dsh-transcribe/status'), res)
   const json = (() => { try { return JSON.parse(res.body) } catch { return null } })()
-  check('нет requestRejection -> 403 (fail-closed)', res.code === 403 && json && /trust service/.test(String(json.error)), String(res.code))
+  check('без ctx.connection маршрут обслуживает -> 200', res.code === 200 && json && json.ok === true, String(res.code))
 }
 {
   // Три чанка, лимит (256 КБ) пересекается на третьем: ответ должен прийти

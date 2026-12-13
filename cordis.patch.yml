@@ -5,3 +5,16 @@
         # Оставьте пустым, чтобы язык определялся сам. Или код языка: ru, en, de, fr…
         language: ''
         timeoutMs: 180000
+        # Подстрока label микрофона. Системный "default" — Logitech G733, у которого
+        # кнопка mute на наушнике даёт цифровую тишину. Пусто = системное значение.
+        deviceLabel: 'FIFINE'
+        # Распознаватель: 'local' — Parakeet Ultra офлайн, 'cloud' — Whisper через API.
+        backend: 'cloud'
+        # Настройки облачного пути (действуют при backend: 'cloud').
+        # Ключ берётся из сервиса credentials (запасной путь — окружение), в конфиг его не класть.
+        # cloudBaseUrl: 'https://polza.ai/api/v1'
+        # cloudModel: 'openai/whisper-large-v3'      # или openai/whisper-large-v3-turbo
+        # cloudKeyRef: 'OPENAI_COMPLETIONS_API_KEY'  # имя записи в credentials
+        # cloudPrompt: 'Qwen, DSH, AutoCAD'          # подсказка домена, необязательно
+        # Диагностика записи: путь к файлу с числовыми метриками сигнала (аудио не пишется).
+        # diagLog: 'I:\God creator\_tmp\dsh-transcribe-diag.log'
